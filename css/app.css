@@ -57,7 +57,8 @@ main.home{padding:0}
 .hero .when{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
 .hero h2{font-size:clamp(40px,12vw,64px);line-height:.98;margin:10px 0 10px;font-weight:800;letter-spacing:-.035em;text-shadow:0 2px 24px rgba(var(--tint-rgb),.35)}
 .hero .greet{font-size:16px;opacity:.92;margin:0}
-.hero .line{font-size:14px;opacity:.8;margin:4px 0 0;font-style:italic}
+.hero .line{font-size:14px;opacity:.85;margin:6px 0 0;font-style:italic;max-width:34em;line-height:1.4}
+.hero .line .by{display:block;font-style:normal;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.8;margin-top:3px}
 .glass{background:rgba(var(--deep-rgb),.30);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);border-radius:18px;padding:14px 16px}
 .hero .spacer{flex:1;min-height:30px}
 .hero .glass .item{border-top-color:rgba(255,255,255,.18)}

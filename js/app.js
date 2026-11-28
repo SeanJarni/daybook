@@ -146,7 +146,14 @@ function renderWeek(main){
     <div class="wfoot"><button class="btn" data-act="copyweek">Copy last week's plan here</button>
     <button class="btn" data-act="export">Send to phone calendar</button></div>`;
 }
-const LINES=['Small reps, every day.','Show up. Fill the circle.','Done beats perfect.','One good day, then another.','Build the day you want to repeat.','Make it count, then make it a habit.','Momentum is a choice.'];
+// Home headline + quote, one per day. Quotes checked against their original sources.
+const LINES=[
+  {h:'Mend the roof.',q:'The time to repair the roof is when the sun is shining.',by:'John F. Kennedy'},
+  {h:'Think anew.',q:'As our case is new, so we must think anew, and act anew.',by:'Abraham Lincoln'},
+  {h:'Build the room.',q:'We shape our buildings, and afterwards our buildings shape us.',by:'Winston Churchill'},
+  {h:'Plant the tree.',q:"Someone's sitting in the shade today because someone planted a tree a long time ago.",by:'Warren Buffett'},
+  {h:"Don't wait.",q:"We are the ones we've been waiting for.",by:'Barack Obama'},
+  {h:'Oggi conta.',q:'Today counts.',by:''}];
 function streak(){let d=new Date(),n=0;const full=k=>{const it=getDay(k);return it.length&&it.every(x=>x.done)};
   if(!full(keyOf(d)))d=addDays(d,-1);
   for(let i=0;i<400&&full(keyOf(d));i++){n++;d=addDays(d,-1)}return n}
@@ -154,6 +161,7 @@ function renderHome(main){
   const now=new Date(),k=keyOf(now),items=sortItems(getDay(k)),dn=items.filter(x=>x.done).length;
   const h=now.getHours(),greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
   const doy=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5);
+  const L=LINES[doy%LINES.length];
   const mon=mondayOf(now);let wt=0,wd=0;for(let i=0;i<7;i++){const it=getDay(keyOf(addDays(mon,i)));wt+=it.length;wd+=it.filter(x=>x.done).length}
   const pct=items.length?dn/items.length:0,C=2*Math.PI*17;
   const ring=`<svg class="ring" viewBox="0 0 42 42"><circle cx="21" cy="21" r="17" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="4"/>
@@ -164,9 +172,9 @@ function renderHome(main){
   if(!hero){main.innerHTML='<section class="hero"><div class="hero-in"></div></section>';hero=main.firstChild;hero.prepend(ensureSlides())}
   hero.querySelector('.hero-in').innerHTML=`
     <div class="hl"><div class="when">${DOWF[(now.getDay()+6)%7]}, ${MONTHS[now.getMonth()]} ${now.getDate()}</div>
-    <h2>Make Today<br>Yours</h2>
+    <h2>${esc(L.h)}</h2>
     <p class="greet">${greet}, Sean.</p>
-    <p class="line">${LINES[doy%LINES.length]}</p>
+    <p class="line">${L.by?`&ldquo;${esc(L.q)}&rdquo;<span class="by">${esc(L.by)}</span>`:esc(L.q)}</p>
     <div class="mini"><span>This week ${wd}/${wt}</span><span>${st}-day streak</span></div>
     <div class="dots" id="dots"></div></div>
     <div class="spacer"></div>
