@@ -413,7 +413,7 @@ function drawSheet(){
     <select id="f-months">${[1,3,6,12,18,24].map(m=>`<option value="${m}" ${s.months===m?'selected':''}>${m===1?'Just this month':m+' months'}</option>`).join('')}</select></div>`}`;
   const ok=!!(cat||s.ghost);
   const docId=({photo:'syllabus',it:'it',uk:'uk'})[s.cat],docBtn=docId?`<button class="doclink" data-act="opendoc" data-id="${docId}">View syllabus</button>`:'';
-  const shell=(head,body,foot)=>`<div class="sheet-wrap"><div class="sheet-bg" data-act="close"></div><div class="sheet"><div class="grab"></div>
+  const shell=(head,body,foot,cls='')=>`<div class="sheet-wrap"><div class="sheet-bg" data-act="close"></div><div class="sheet ${cls}"><div class="grab"></div>
     <div class="sh-head">${head}</div><div class="sh-body">${body}</div><div class="sh-foot">${foot}</div></div></div>`;
   if(edit&&s.view==='rs'){
     const v=view(getDay(s.k).find(e=>e.id===s.id)||{cat:s.cat,catName:cat?cat.name:'',color:cat?cat.color:'#888'});
@@ -429,16 +429,16 @@ function drawSheet(){
     const sum=[cat?cat.name:s.ghost?s.ghost.name:'',s.picks.size?[...s.picks].join(', '):''].filter(Boolean).join(' · ');
     el.innerHTML=shell(`<b>Edit · ${title}</b><button data-act="close">Cancel</button>`,
       `<div class="stat-row">${[['open','Open'],['done','Done'],['missed','Missed']].map(([v,l])=>`<button class="chip ${s.status===v?'on':''} ${v==='missed'?'ms':''}" style="--c:var(--done)" data-act="status" data-v="${v}">${l}</button>`).join('')}</div>
-      <button class="rsrow" data-act="rsopen"><span class="rsic">&#8618;</span><span class="grow"><b>Reschedule</b><span class="sub">Make up or move to another day</span></span><span class="chev">&#8250;</span></button>
+      <button class="rsrow" data-act="rsopen"><span class="rsic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18v-3a6 6 0 0 1 6-6h10"/><path d="M15 4l5 5-5 5"/></svg></span><span class="grow"><b>Reschedule</b><span class="sub">Make up or move to another day</span></span><span class="chev">&#8250;</span></button>
       <div class="glist">
         <button class="gr" data-act="sect" data-v="act" aria-expanded="${s.openAct}"><span class="gk">Activity</span><span class="gv">${esc(sum)}</span><span class="chev ${s.openAct?'on':''}">&#8250;</span></button>
         ${s.openAct?`<div class="gexp">${docBtn?`<div class="row" style="justify-content:flex-end;margin-top:8px">${docBtn}</div>`:''}<div class="chips">${cats}</div>${groups}</div>`:''}
-        <div class="gr"><span class="gk">Time</span><span class="gv ${s.time?'':'ph'}">${s.time?fmtTime(s.time):'None'}<input type="time" id="f-time" class="ghost-in" value="${esc(s.time)}"></span>${s.time?'<button class="gx" data-act="cleartime" aria-label="Clear time">&times;</button>':'<span class="chev">&#8250;</span>'}</div>
+        <div class="gr"><span class="gk">Time</span><span class="gv ${s.time?'':'ph'}"><span class="tval">${s.time?fmtTime(s.time):'None'}</span><input type="time" id="f-time" class="ghost-in" value="${esc(s.time)}"></span><button class="gx ${s.time?'':'hide'}" data-act="cleartime" aria-label="Clear time">&times;</button></div>
         <div class="gr"><span class="gk">Note</span><input id="f-note" class="gin" value="${esc(s.note)}" placeholder="Add a note" enterkeyhint="done"></div>
         ${s.fut?`<div class="gr"><span class="gk">Apply to</span><span class="grow"></span><div class="seg small"><button class="${s.scope!=='future'?'on':''}" data-act="scope" data-v="one">This one</button><button class="${s.scope==='future'?'on':''}" data-act="scope" data-v="future">+ ${s.fut} future</button></div></div>`:''}
       </div>
       ${s.fut?'<div class="sub" style="margin:6px 4px 0">"Apply to" covers edits and Delete. Status changes just this one.</div>':''}`,
-      `<button class="danger" data-act="delentry">Delete</button><button class="primary" data-act="save" ${ok?'':'disabled'}>Save</button>`);
+      `<button class="danger" data-act="delentry">Delete</button><button class="primary" data-act="save" ${ok?'':'disabled'}>Save</button>`,'editsheet');
     return;
   }
   el.innerHTML=shell(`<b>Add · ${title}</b><button data-act="close">Cancel</button>`,
@@ -691,13 +691,22 @@ document.addEventListener('change',ev=>{const t=ev.target;
     if(t.dataset.edit==='cat')c.name=v;else{const g=c.groups[+t.dataset.g],O=S.openGrps;if(O&&O.has(c.id+'|'+g.name)){O.delete(c.id+'|'+g.name);O.add(c.id+'|'+v)}g.name=v}markDirty('library')}
   else if(t.matches('input[data-add]'))addFrom(t,false);
   else if(t.id==='f-weeks')S.sheet.weeks=+t.value;
-  else if(t.id==='r-date'&&S.sheet){S.sheet.rto=t.value||null;drawSheet()}
-  else if(t.id==='f-time'&&S.sheet&&S.sheet.id){readInputs();drawSheet()}
-  else if(t.id==='b-date'&&S.sheet){S.sheet.to=t.value||null;drawSheet()}
+  else if((t.id==='r-date'||t.id==='b-date')&&S.sheet){pickDate(t)}
+  else if(t.id==='f-time'&&S.sheet&&S.sheet.id){syncTime(t)}
   else if(t.id==='restore'&&t.files&&t.files[0]){t.files[0].text().then(txt=>{let o;try{o=JSON.parse(txt)}catch(e){}
     if(!o||o.app!=='daybook'||!o.library||!o.months){toast("That file isn't a Daybook backup");return}
     S.pendingRestore=o;render()})}
 });
+/* iOS pickers fire change while still open (and fill in the current time on open),
+   so update in place and only redraw once the picker closes */
+function syncTime(t){const s=S.sheet;s.time=t.value;const gv=t.parentNode;gv.classList.toggle('ph',!s.time);
+  gv.querySelector('.tval').textContent=s.time?fmtTime(s.time):'None';const x=gv.parentNode.querySelector('.gx');if(x)x.classList.toggle('hide',!s.time)}
+function pickDate(t){const s=S.sheet,v=t.value||null;if(t.id==='r-date')s.rto=v;else s.to=v;
+  const chip=t.parentNode;chip.parentNode.querySelectorAll('.chip.on').forEach(c=>c.classList.remove('on'));
+  if(v){chip.classList.add('on');chip.firstChild.textContent=shortDay(v)}
+  if(document.activeElement!==t)drawSheet()}
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='f-time'&&S.sheet&&S.sheet.id)syncTime(t)});
+document.addEventListener('focusout',ev=>{const t=ev.target;if((t.id==='r-date'||t.id==='b-date')&&S.sheet)setTimeout(drawSheet,0)});
 document.addEventListener('focusout',ev=>{if(ev.target.matches('input[data-edit="item"]'))setTimeout(()=>{if(S.editItem){S.editItem=null;render()}},0)});
 function addFrom(t,refocus){
   if(t.matches('[data-edit]')){t.blur();return}
