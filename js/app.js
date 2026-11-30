@@ -357,9 +357,10 @@ function openEditor(k,entry,back){
   const fut=entry?new Set(futureOf(entry,k)).size:0;
   const d=parse(k);
   S.sheet={type:'edit',k,back,id:entry?entry.id:null,cat:entry?entry.cat:null,picks:new Set(entry?entry.picks||[]:[]),
-    note:entry?entry.note||'':'',time:entry?entry.time||'':'',dows:new Set([(d.getDay()+6)%7]),weeks:1,rmode:'weekly',months:12,mday:'date',scope:'one',fut,rsm:entry&&!entry.done&&(entry.missed||k<todayKey())?'copy':'move',rto:null,status:entry?(entry.done?'done':entry.missed?'missed':'open'):'open',ghost:entry&&!catById(entry.cat)?{name:entry.catName,color:slotColors()[nearestSlot(fixC(entry.color))]}:null};
+    note:entry?entry.note||'':'',time:entry?entry.time||'':'',dows:new Set([(d.getDay()+6)%7]),weeks:1,rmode:'weekly',months:12,mday:'date',scope:'one',fut,rsm:entry&&!entry.done&&(entry.missed||k<todayKey())?'copy':'move',rto:null,openRs:!!(entry&&!entry.done&&(entry.missed||k<todayKey())),openAct:!entry,status:entry?(entry.done?'done':entry.missed?'missed':'open'):'open',ghost:entry&&!catById(entry.cat)?{name:entry.catName,color:slotColors()[nearestSlot(fixC(entry.color))]}:null};
   drawSheet();
 }
+const sect=(v,open,title,sum)=>`<button class="sect ${open?'open':''}" data-act="sect" data-v="${v}" aria-expanded="${open}"><b>${title}</b><span class="sum">${open?'':sum}</span><span class="chev ${open?'on':''}">&#8250;</span></button>`;
 function drawSheet(){
   const el=$('#sheet'),s=S.sheet;
   if(!s){el.innerHTML='';return}
@@ -414,22 +415,24 @@ function drawSheet(){
   el.innerHTML=`<div class="sheet-wrap"><div class="sheet-bg" data-act="close"></div><div class="sheet"><div class="grab"></div>
     <div class="sh-head"><b>${edit?'Edit':'Add'} · ${title}</b><button data-act="close">Cancel</button></div>
     <div class="sh-body">
-      <div class="lbl">Activity${({photo:'syllabus',it:'it',uk:'uk'})[s.cat]?`<button class="doclink" data-act="opendoc" data-id="${({photo:'syllabus',it:'it',uk:'uk'})[s.cat]}">View syllabus</button>`:''}</div><div class="chips">${cats}</div>
-      ${groups}
-      ${edit&&s.fut?`<div class="lbl">Changes apply to</div><div class="seg"><button class="${s.scope!=='future'?'on':''}" data-act="scope" data-v="one">This one</button><button class="${s.scope==='future'?'on':''}" data-act="scope" data-v="future">This &amp; ${s.fut} future</button></div><div class="sub" style="margin:-2px 0 4px">Applies to edits and Delete. Status always changes just this one.</div>`:''}
-      ${edit?`<div class="lbl">Reschedule</div>
+      ${edit?`${sect('rs',s.openRs,'Reschedule',s.rto?`${s.rsm==='copy'?'Make up':'Move'} · ${esc(shortDay(s.rto))}`:'Make up or move to another day')}
+      ${s.openRs?`<div class="sectbody">
       <div class="seg"><button class="${s.rsm==='copy'?'on':''}" data-act="rsmode" data-v="copy">Make up another day</button><button class="${s.rsm==='move'?'on':''}" data-act="rsmode" data-v="move">Move it</button></div>
       <div class="sub">${s.rsm==='copy'?'This one stays here as missed, and a copy goes on the day you pick.':'This one moves to the day you pick. Nothing is left here.'}</div>
       <div class="chips">${dayChips(s.rto,'rsday',s.k)}</div>
-      <div class="row" style="margin-top:8px"><span class="sub grow">Or pick a date</span><input type="date" id="r-date" value="${s.rto||''}"></div>
-      ${s.rto?`<button class="btn rsgo" data-act="rsgo">${s.rsm==='copy'?'Make up':'Move'} on ${esc(longDay(s.rto))}</button>`:''}`:''}
-      ${edit?`<div class="lbl">Status</div><div class="stat-row">${[['open','Open'],['done','Done'],['missed','Missed']].map(([v,l])=>`<button class="chip ${s.status===v?'on':''} ${v==='missed'?'ms':''}" style="--c:var(--done)" data-act="status" data-v="${v}">${l}</button>`).join('')}</div>`:''}
+      <div class="row" style="margin-top:8px"><span class="sub grow">Or pick a date</span><input type="date" id="r-date" value="${s.rto||''}">${s.rto?'<button class="pill" data-act="rsclear">Clear</button>':''}</div>
+      ${s.rto?`<div class="rsnote">The button below will save and ${s.rsm==='copy'?'add a make-up on':'move this to'} ${esc(longDay(s.rto))}.</div>`:''}</div>`:''}
+      <div class="lbl">Status</div><div class="stat-row">${[['open','Open'],['done','Done'],['missed','Missed']].map(([v,l])=>`<button class="chip ${s.status===v?'on':''} ${v==='missed'?'ms':''}" style="--c:var(--done)" data-act="status" data-v="${v}">${l}</button>`).join('')}</div>
+      ${sect('act',s.openAct,'Activity',esc([cat?cat.name:s.ghost?s.ghost.name:'',s.picks.size?[...s.picks].join(', '):''].filter(Boolean).join(' · ')))}`:''}
+      ${!edit||s.openAct?`<div class="${edit?'sectbody':''}"><div class="lbl">${edit?'':'Activity'}${({photo:'syllabus',it:'it',uk:'uk'})[s.cat]?`<button class="doclink" data-act="opendoc" data-id="${({photo:'syllabus',it:'it',uk:'uk'})[s.cat]}">View syllabus</button>`:''}</div><div class="chips">${cats}</div>
+      ${groups}</div>`:''}
+      ${edit&&s.fut?`<div class="lbl">Changes apply to</div><div class="seg"><button class="${s.scope!=='future'?'on':''}" data-act="scope" data-v="one">This one</button><button class="${s.scope==='future'?'on':''}" data-act="scope" data-v="future">This &amp; ${s.fut} future</button></div><div class="sub" style="margin:-2px 0 4px">Applies to edits and Delete. Status always changes just this one.</div>`:''}
       ${ok?`<div class="lbl">Time (optional, sets the reminder)</div>
       <div class="row"><input type="time" id="f-time" value="${esc(s.time)}" class="grow"><button class="pill" data-act="cleartime">No time</button></div>
       <div class="lbl">Note (optional)</div><input id="f-note" value="${esc(s.note)}" placeholder="Anything extra" style="width:100%">
       ${repeat}`:'<div class="sub" style="margin-top:12px">Pick an activity to see its options.</div>'}
     </div>
-    <div class="sh-foot">${edit?'<button class="danger" data-act="delentry">Delete</button>':''}<button class="primary" data-act="save" ${ok?'':'disabled'}>Save</button></div>
+    <div class="sh-foot">${edit?'<button class="danger" data-act="delentry">Delete</button>':''}${edit&&s.rto?`<button class="primary rs" data-act="save" ${ok?'':'disabled'}>Save + ${s.rsm==='copy'?'make up':'move'} ${esc(shortDay(s.rto))}</button>`:`<button class="primary" data-act="save" ${ok?'':'disabled'}>Save</button>`}</div>
   </div></div>`;
 }
 function readInputs(){const s=S.sheet;if(!s||s.type!=='edit')return;const t=$('#f-time'),n=$('#f-note'),w=$('#f-weeks'),mo=$('#f-months');if(mo)s.months=+mo.value;
@@ -475,7 +478,7 @@ function futureOf(orig,fromK){const out=[];
   return out}
 function applyFuture(orig,fromK,fn){const keys=[...new Set(futureOf(orig,fromK))];
   for(const k of keys)setDay(k,getDay(k).flatMap(e=>e.id!==orig.id&&sameSeries(orig,e)?fn(e):[e]));return keys.length}
-function saveEntry(){
+function saveEntry(after){
   readInputs();const s=S.sheet,cat=catById(s.cat);
   const order=cat?cat.groups.flatMap(g=>g.items):[];
   const picks=[...order.filter(x=>s.picks.has(x)),...[...s.picks].filter(x=>!order.includes(x))];
@@ -498,6 +501,7 @@ function saveEntry(){
     }
     if(count>1)toast(`Added ${count} times`);
   }
+  if(after)after();
   const back=s.back,k=s.k;
   if(back==='day')S.sheet={type:'day',k};else S.sheet=null;
   drawSheet();render();
@@ -591,15 +595,15 @@ document.addEventListener('click',ev=>{
     case 'pick':{readInputs();const it=catById(S.sheet.cat).groups[+ds.g].items[+ds.i];S.sheet.picks.has(it)?S.sheet.picks.delete(it):S.sheet.picks.add(it);drawSheet();break}
     case 'dow':readInputs();{const i=+ds.i,s=S.sheet.dows;s.has(i)?s.delete(i):s.add(i);if(!s.size)s.add(i)}drawSheet();break;
     case 'cleartime':S.sheet.time='';{const t=$('#f-time');if(t)t.value=''}break;
-    case 'save':saveEntry();break;
+    case 'save':{const s=S.sheet;if(s.type==='edit'&&s.id&&s.rto){if(s.rsm==='copy'&&s.rto===s.k){toast('Pick a different day');break}
+      const {k,id,rto,rsm}=s;saveEntry(()=>{if(reschedule(k,id,rto,rsm))toast(`Saved and ${rsm==='copy'?'made up':'moved'} to ${shortDay(rto)}`)})}else saveEntry();break}
+    case 'sect':readInputs();if(ds.v==='rs')S.sheet.openRs=!S.sheet.openRs;else S.sheet.openAct=!S.sheet.openAct;drawSheet();break;
+    case 'rsclear':readInputs();S.sheet.rto=null;drawSheet();break;
     case 'scope':readInputs();S.sheet.scope=ds.v;drawSheet();break;
     case 'mday':readInputs();S.sheet.mday=ds.v;drawSheet();break;
     case 'rmode':readInputs();S.sheet.rmode=ds.v;drawSheet();break;
     case 'rsmode':readInputs();S.sheet.rsm=ds.v;drawSheet();break;
     case 'rsday':readInputs();S.sheet.rto=S.sheet.rto===ds.v?null:ds.v;drawSheet();break;
-    case 'rsgo':{const s=S.sheet;if(s.rsm==='copy'&&s.rto===s.k){toast('Pick a different day');break}
-      if(reschedule(s.k,s.id,s.rto,s.rsm)){toast(`${s.rsm==='copy'?'Made up':'Moved'} to ${shortDay(s.rto)}`);
-        if(s.back==='day')S.sheet={type:'day',k:s.k};else S.sheet=null;drawSheet();render()}break}
     case 'batch':openBatch();break;
     case 'bsel':{const x=S.sheet.sel;x.has(ds.v)?x.delete(ds.v):x.add(ds.v);drawSheet();break}
     case 'ball':{const s=S.sheet,list=missedIn(s.monK);s.sel=s.sel.size===list.length?new Set():new Set(list.map(x=>x.k+'|'+x.e.id));drawSheet();break}

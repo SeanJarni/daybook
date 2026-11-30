@@ -296,7 +296,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* reschedule */
 .ctag{font-size:11px;font-weight:700;color:var(--mute);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:1px 7px;white-space:nowrap}
 .hero .glass .ctag{color:rgba(255,255,255,.85);background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2)}
-.rsgo{width:100%;margin-top:10px;background:var(--btn);color:#fff;border:0}
+.sect{display:flex;align-items:center;gap:8px;width:100%;margin:14px 0 2px;padding:10px 6px 10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);text-align:left;min-width:0}
+.sect b{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;flex:none}
+.sect .sum{flex:1;min-width:0;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.sect .chev{font-size:22px}
+.sectbody{padding:0 2px 4px}.sectbody>.lbl:first-child:empty{display:none}
+.rsnote{margin-top:10px;font-size:13px;color:var(--accent);font-weight:600}
+.primary.rs{background:var(--card);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
 .makeup{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--danger);border-radius:12px;padding:10px 12px;margin:0 0 12px}
 .makeup b{font-size:15px}.makeup span{color:var(--mute);font-size:13px;flex:1}.makeup i{font-style:normal;font-size:22px;color:var(--mute)}
 .blist{display:grid;gap:6px;margin-top:10px}
