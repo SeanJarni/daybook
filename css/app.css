@@ -296,13 +296,26 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* reschedule */
 .ctag{font-size:11px;font-weight:700;color:var(--mute);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:1px 7px;white-space:nowrap}
 .hero .glass .ctag{color:rgba(255,255,255,.85);background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2)}
-.sect{display:flex;align-items:center;gap:8px;width:100%;margin:14px 0 2px;padding:10px 6px 10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);text-align:left;min-width:0}
-.sect b{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;flex:none}
-.sect .sum{flex:1;min-width:0;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
-.sect .chev{font-size:22px}
-.sectbody{padding:0 2px 4px}.sectbody>.lbl:first-child:empty{display:none}
-.rsnote{margin-top:10px;font-size:13px;color:var(--accent);font-weight:600}
-.primary.rs{background:var(--card);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.rsrow{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:11px 8px 11px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;text-align:left;min-width:0}
+.rsrow b{display:block;font-size:15px}.rsrow .sub{display:block}
+.rsic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:18px;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.glist{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.gr{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:6px 8px 6px 14px;text-align:left;border-top:1px solid var(--line);min-width:0}
+.glist>.gr:first-child{border-top:0}
+.gk{flex:none;width:76px;font-weight:600;font-size:15px}
+.gv{flex:1;min-width:0;text-align:right;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;padding:6px 0}
+.gv.ph{color:var(--mute)}
+.gr .chev{font-size:22px}
+.gin{flex:1;min-width:0;border:0;background:none;padding:6px 8px 6px 0;text-align:right;border-radius:0}
+.gin:focus{border:0}
+.ghost-in{position:absolute;inset:0;opacity:0;width:100%;height:100%;max-width:none;padding:0;border:0}
+.gx{flex:none;width:30px;height:30px;margin-right:2px;border-radius:50%;background:var(--soft);color:var(--mute);font-size:18px;line-height:1}
+.gexp{padding:0 12px 14px;border-top:1px solid var(--line)}
+.gexp .tree{margin-top:10px}
+.rssum{display:flex;align-items:center;gap:10px;margin:10px 0 10px}
+.rssum i{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}.rssum b{display:block;font-size:16px}.rssum .sub{display:block}
+.datechip{position:relative;overflow:hidden}
+.datechip input{position:absolute;inset:0;opacity:0;width:100%;height:100%;max-width:none;padding:0;border:0}
 .makeup{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--danger);border-radius:12px;padding:10px 12px;margin:0 0 12px}
 .makeup b{font-size:15px}.makeup span{color:var(--mute);font-size:13px;flex:1}.makeup i{font-style:normal;font-size:22px;color:var(--mute)}
 .blist{display:grid;gap:6px;margin-top:10px}
@@ -311,4 +324,3 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .bchk{width:24px;height:24px;border-radius:7px;border:2px solid var(--c,var(--mute));flex:none;display:grid;place-items:center}
 .bchk svg{width:13px;height:13px}
 .brow.on .bchk{background:var(--c,var(--accent))}
-input[type=date]{max-width:60%}

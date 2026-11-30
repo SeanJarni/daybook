@@ -2,7 +2,7 @@
    The block between the BUILD markers is written by tools/build-sw.ps1.
    Run that script after changing any app file; a new VERSION makes phones update. */
 // BUILD:START
-const VERSION='3482a6e680d3';
+const VERSION='3a75df986cf7';
 const ASSETS=[
   './',
   'index.html',
