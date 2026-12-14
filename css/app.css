@@ -22,8 +22,7 @@ input{font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(
 input:focus{border-color:var(--accent)}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;padding:calc(12px + var(--st)) calc(16px + var(--sr)) 12px calc(16px + var(--sl));background:linear-gradient(110deg,var(--t5) 0%,var(--t4) 55%,var(--t3) 100%);color:#fff;transition:background .6s}
-.logo{width:28px;height:28px;border-radius:9px;background:conic-gradient(from 200deg,var(--t1),var(--t2),var(--t3),var(--t4),var(--t5),var(--t1));box-shadow:0 0 0 2px rgba(255,255,255,.25);position:relative;flex:none}
-.logo::after{content:"";position:absolute;inset:8px;border-radius:50%;background:#fff}
+.logo{width:28px;height:28px;border-radius:8px;background:url(../icons/icon-192.png) center/cover;box-shadow:0 0 0 1px rgba(255,255,255,.25);flex:none}
 .brand b{font-size:19px;letter-spacing:-.02em;font-weight:800}
 .brand .bdate{font-size:13px;opacity:.85;font-weight:600}
 .hpad{padding:10px calc(14px + var(--sr)) 10px calc(14px + var(--sl))}
@@ -230,8 +229,7 @@ select{font:inherit;color:var(--ink);background:var(--soft);border:1px solid var
 .appfoot .fin{max-width:900px;margin:0 auto;display:grid;gap:16px}
 .fbrand{display:flex;align-items:center;gap:10px}
 .fbrand b{font-size:18px;color:#fff;letter-spacing:-.02em}
-.fbrand .logo{width:24px;height:24px;border-radius:8px}
-.fbrand .logo::after{inset:7px}
+.fbrand .logo{width:24px;height:24px;border-radius:7px}
 .ftag{margin:2px 0 0;font-style:italic;color:var(--hi);font-size:14px}
 .fnav{display:flex;flex-wrap:wrap;gap:6px 18px}
 .fnav button{color:#E9DCE6;font-size:14px;font-weight:600;padding:4px 0}
