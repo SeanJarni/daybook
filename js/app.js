@@ -23,7 +23,7 @@ async function flush(){
   for(const id of [...dirty]){
     if(inflight.has(id))continue;
     dirty.delete(id);inflight.add(id);
-    const body=clone(id==='library'?S.lib:id==='meta'?S.meta:id==='photos'?S.photos:S.months[id]);
+    const body=clone(id==='library'?S.lib:id==='meta'?S.meta:id==='photos'?S.photos:id==='habits'?S.habits:S.months[id]);
     try{await save(id,body)}
     catch(e){
       if(e&&e.code==='unavailable'){dirty.add(id);setTimeout(flush,1500+Math.random()*1000)}
@@ -45,7 +45,7 @@ function readLocalDocs(){
 }
 function applyDocs(docs){
   for(const [id,v] of Object.entries(docs)){if(!v)continue;
-    if(id==='library'){S.lib=migrate(v);if(upgrade(S.lib))markDirty('library')}else if(id==='meta')S.meta=v;else if(id==='photos')S.photos=v;else if(id.startsWith('m-'))S.months[id]=v}
+    if(id==='library'){S.lib=migrate(v);if(upgrade(S.lib))markDirty('library')}else if(id==='meta')S.meta=v;else if(id==='photos')S.photos=v;else if(id==='habits')S.habits=v;else if(id.startsWith('m-'))S.months[id]=v}
 }
 /* drop uploaded photos whose image isn't on this device (e.g. from a claude.ai backup) */
 function pruneMissingPhotos(){
@@ -154,9 +154,42 @@ const LINES=[
   {h:'Plant the tree.',q:"Someone's sitting in the shade today because someone planted a tree a long time ago.",by:'Warren Buffett'},
   {h:"Don't wait.",q:"We are the ones we've been waiting for.",by:'Barack Obama'},
   {h:'Oggi conta.',q:'Today counts.',by:''}];
-function streak(){let d=new Date(),n=0;const full=k=>{const it=getDay(k);return it.length&&it.every(x=>x.done)};
-  if(!full(keyOf(d)))d=addDays(d,-1);
-  for(let i=0;i<400&&full(keyOf(d));i++){n++;d=addDays(d,-1)}return n}
+/* ---------- habits ---------- */
+// doc 'habits': {list:[{id,name,sub,kind:'habit'|'avoid',carry,since}], log:{"YYYY-MM-DD":{[id]:'incomplete'|'complete'}}}
+// No entry for a day means the baseline "Status", so every habit resets at local midnight.
+const HSEED=()=>{const t=todayKey();return{list:[
+  {id:'h-spanish',name:'Spanish Practice',sub:'Studying · 20m target',kind:'habit',carry:14,since:t},
+  {id:'h-meditate',name:'Daily Meditation',sub:'Practice · 10m',kind:'habit',carry:5,since:t},
+  {id:'h-snacks',name:'No Late Snacks',sub:'Avoidance',kind:'avoid',carry:22,since:t}],log:{}}};
+function habits(){if(!S.habits){const h=HSEED();if(!S.ready)return h;S.habits=h;markDirty('habits')}return S.habits}
+const hState=(id,k)=>((habits().log[k]||{})[id])||'status';
+function hSet(id,k,v){const H=habits(),day={...(H.log[k]||{})};if(v==='status')delete day[id];else day[id]=v;
+  if(Object.keys(day).length)H.log[k]=day;else delete H.log[k];markDirty('habits')}
+function hStreak(h){ // consecutive Complete days; today counts once marked, and an open today doesn't break it
+  let d=new Date(),n=0;const t=keyOf(d),st=hState(h.id,t);
+  if(st==='incomplete')return 0;if(st!=='complete')d=addDays(d,-1);
+  const since=h.since||t;
+  for(let i=0;i<2000;i++){const k=keyOf(d);if(k<since)return n+(h.carry||0);if(hState(h.id,k)!=='complete')return n;n++;d=addDays(d,-1)}
+  return n}
+function hPre(h){let d=addDays(new Date(),-1),n=0;const since=h.since||todayKey(); // streak through yesterday
+  for(let i=0;i<2000;i++){const k=keyOf(d);if(k<since)return n+(h.carry||0);if(hState(h.id,k)!=='complete')return n;n++;d=addDays(d,-1)}return n}
+function readHabit(){const s=S.sheet;if(!s||s.type!=='habit')return;const g=id=>{const e=$('#'+id);return e?e.value:null};
+  const n=g('h-name'),u=g('h-sub'),c=g('h-carry');if(n!==null)s.name=n;if(u!==null)s.sub=u;if(c!==null)s.carry=c}
+const HLBL={status:'Status',incomplete:'Incomplete',complete:'Complete'},HNEXT={status:'incomplete',incomplete:'complete',complete:'status'};
+const SHIELD=(c='currentColor',w=12)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.4-3 8-7 9.5-4-1.5-7-5.1-7-9.5V6z"/></svg>`;
+function habitRow(h,k){const st=hState(h.id,k),n=hStreak(h),av=h.kind==='avoid';
+  return `<div class="hrow"><button class="hst st-${st}" data-act="hcycle" data-id="${h.id}" aria-label="${esc(h.name)}: ${HLBL[st]}">${av&&st==='status'?SHIELD():''}<span>${HLBL[st]}</span></button>
+    <button class="hmid" data-act="hedit" data-id="${h.id}"><b>${esc(h.name)}</b>${h.sub?`<span>${esc(h.sub)}</span>`:''}</button>
+    <span class="hstreak">${av?'&#128737;&#65039;':'&#128293;'} ${n} ${n===1?'day':'days'}</span></div>`}
+function habitsCard(k){const H=habits();
+  return `<div class="glass habits"><div class="hhead"><span class="hlbl">Habits</span><button class="add" data-act="hnew" aria-label="Add habit" style="background:rgba(255,255,255,.18);color:#fff">+</button></div>
+    ${H.list.length?H.list.map(h=>habitRow(h,k)).join(''):'<div class="gempty">Tap + to add a habit.</div>'}</div>`}
+/* light haptic tap: Android vibrates; iOS 18+ ticks when a hidden switch toggles */
+let hapEl=null;
+function haptic(){try{if(navigator.vibrate&&navigator.vibrate(8))return;
+  if(!hapEl){hapEl=document.createElement('label');hapEl.setAttribute('aria-hidden','true');hapEl.style.cssText='position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none';
+    hapEl.innerHTML='<input type="checkbox" switch tabindex="-1">';document.body.append(hapEl)}
+  hapEl.click()}catch(e){}}
 function renderHome(main){
   const now=new Date(),k=keyOf(now),items=sortItems(getDay(k)),dn=items.filter(x=>x.done).length;
   const h=now.getHours(),greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
@@ -167,7 +200,6 @@ function renderHome(main){
   const ring=`<svg class="ring" viewBox="0 0 42 42"><circle cx="21" cy="21" r="17" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="4"/>
     <circle cx="21" cy="21" r="17" fill="none" style="stroke:var(--hi)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}" transform="rotate(-90 21 21)"/>
     <text x="21" y="25" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${Math.round(pct*100)}%</text></svg>`;
-  const st=streak();
   let hero=main.querySelector('.hero');
   if(!hero){main.innerHTML='<section class="hero"><div class="hero-in"></div></section>';hero=main.firstChild;hero.prepend(ensureSlides())}
   hero.querySelector('.hero-in').innerHTML=`
@@ -175,7 +207,7 @@ function renderHome(main){
     <h2>${esc(L.h)}</h2>
     <p class="greet">${greet}, Sean.</p>
     <p class="line">${L.by?`&ldquo;${esc(L.q)}&rdquo;<span class="by">${esc(L.by)}</span>`:esc(L.q)}</p>
-    <div class="mini"><span>This week ${wd}/${wt}</span><span>${st}-day streak</span></div>
+    <div class="mini"><span>This week ${wd}/${wt}</span></div>
     <div class="dots" id="dots"></div></div>
     <div class="spacer"></div>
     <div class="hr"><div class="glass">
@@ -183,6 +215,7 @@ function renderHome(main){
         <button class="add" data-act="new" data-k="${k}" aria-label="Add" style="background:rgba(255,255,255,.18);color:#fff">+</button></div>
       ${items.length?items.map(e=>itemRow(k,e)).join(''):'<div class="gempty">Tap + to plan your day.</div>'}
     </div>
+    ${habitsCard(k)}
     <div class="hbtns"><button class="hbtn" data-act="new" data-k="${k}">Plan today</button><button class="hbtn alt" data-act="view" data-v="week">This week</button></div></div>`;
   paintDots();
 }
@@ -376,6 +409,19 @@ function drawSheet(){
       <div class="sh-foot"><button class="primary" data-act="new" data-k="${s.k}" data-back="day">+ Add</button></div></div></div>`;
     return;
   }
+  if(s.type==='habit'){const h=s.id?habits().list.find(x=>x.id===s.id):null;
+    el.innerHTML=`<div class="sheet-wrap"><div class="sheet-bg" data-act="close"></div><div class="sheet"><div class="grab"></div>
+      <div class="sh-head"><b>${h?'Edit habit':'New habit'}</b><button data-act="close">Cancel</button></div>
+      <div class="sh-body">
+        <div class="lbl">Name</div><input id="h-name" value="${esc(s.name)}" placeholder="e.g. Read 20 pages" style="width:100%">
+        <div class="lbl">Detail (optional)</div><input id="h-sub" value="${esc(s.sub)}" placeholder="e.g. Reading · 20m target" style="width:100%">
+        <div class="lbl">Type</div><div class="seg"><button class="${s.kind!=='avoid'?'on':''}" data-act="hkind" data-v="habit">Build a habit</button><button class="${s.kind==='avoid'?'on':''}" data-act="hkind" data-v="avoid">Avoid something</button></div>
+        <div class="sub">${s.kind==='avoid'?'Mark Complete on days you steered clear. Shows a shield.':'Mark Complete on days you did it. Shows a flame.'}</div>
+        <div class="lbl">Streak so far (days before today)</div><input id="h-carry" type="number" inputmode="numeric" min="0" value="${s.carry||0}" style="width:120px">
+      </div>
+      <div class="sh-foot">${h?'<button class="danger" data-act="hdel">Delete</button>':''}<button class="primary" data-act="hsave">Save</button></div></div></div>`;
+    return;
+  }
   if(s.type==='batch'){
     const list=missedIn(s.monK),n=list.filter(x=>s.sel.has(x.k+'|'+x.e.id)).length;
     el.innerHTML=`<div class="sheet-wrap"><div class="sheet-bg" data-act="close"></div><div class="sheet"><div class="grab"></div>
@@ -561,7 +607,7 @@ function renderTicker(){
 
 /* ---------- backup / restore ---------- */
 async function backup(){
-  const data=JSON.stringify({app:'daybook',format:1,saved:new Date().toISOString(),library:lib(),months:S.months,photos:S.photos||null});
+  const data=JSON.stringify({app:'daybook',format:1,saved:new Date().toISOString(),library:lib(),months:S.months,photos:S.photos||null,habits:S.habits||null});
   const done=()=>{S.meta={...(S.meta||{}),lastBackup:todayKey()};markDirty('meta');render()};
   try{await saveFile(`daybook-backup-${todayKey()}.json`,data,'application/json');done();toast('Backup saved')}
   catch(e){if(e&&e.name==='AbortError'){toast('Backup cancelled');return}
@@ -573,6 +619,7 @@ function applyRestore(){
   for(const id of Object.keys(S.months))if(!o.months[id]){S.months[id]={days:{}};markDirty(id)}
   for(const [id,m] of Object.entries(o.months))if(/^m-\d{4}-\d{2}$/.test(id)){S.months[id]=clone(m);markDirty(id)}
   if(o.photos){S.photos=clone(o.photos);pruneMissingPhotos();markDirty('photos');refreshSlides()}
+  if(o.habits&&Array.isArray(o.habits.list)){S.habits=clone(o.habits);markDirty('habits')}
   toast('Backup restored');render();
 }
 
@@ -612,6 +659,20 @@ document.addEventListener('click',ev=>{
     case 'cleartime':readInputs();S.sheet.time='';drawSheet();break;
     case 'save':{const s=S.sheet;if(s.type==='edit'&&s.id&&s.view==='rs'&&s.rto){if(s.rsm==='copy'&&s.rto===s.k){toast('Pick a different day');break}
       const {k,id,rto,rsm}=s;saveEntry(()=>{if(reschedule(k,id,rto,rsm))toast(`Saved and ${rsm==='copy'?'made up':'moved'} to ${shortDay(rto)}`)})}else saveEntry();break}
+    case 'hcycle':{const k=todayKey(),v=HNEXT[hState(ds.id,k)];hSet(ds.id,k,v);haptic();
+      const h=habits().list.find(x=>x.id===ds.id),row=b.closest('.hrow');if(h&&row)row.outerHTML=habitRow(h,k);break}
+    case 'hnew':S.sheet={type:'habit',k:todayKey(),id:null,name:'',sub:'',kind:'habit',carry:0};drawSheet();break;
+    case 'hedit':{const h=habits().list.find(x=>x.id===ds.id);if(!h)break;
+      S.sheet={type:'habit',k:todayKey(),id:h.id,name:h.name,sub:h.sub||'',kind:h.kind||'habit',carry:hPre(h)};drawSheet();break}
+    case 'hkind':readHabit();S.sheet.kind=ds.v;drawSheet();break;
+    case 'hsave':{readHabit();const s=S.sheet,name=s.name.trim();if(!name){toast('Give the habit a name');break}
+      const H=habits(),t=todayKey(),carry=Math.max(0,parseInt(s.carry,10)||0);
+      if(s.id){const h=H.list.find(x=>x.id===s.id);if(h){Object.assign(h,{name,sub:s.sub.trim(),kind:s.kind});if(carry!==hPre(h)){h.carry=carry;h.since=t}}}
+      else H.list.push({id:'h-'+rid(),name,sub:s.sub.trim(),kind:s.kind,carry,since:t});
+      markDirty('habits');S.sheet=null;drawSheet();render();break}
+    case 'hdel':{if(!arm(b,'Tap again to delete'))break;const H=habits();H.list=H.list.filter(x=>x.id!==S.sheet.id);
+      for(const k of Object.keys(H.log)){delete H.log[k][S.sheet.id];if(!Object.keys(H.log[k]).length)delete H.log[k]}
+      markDirty('habits');S.sheet=null;drawSheet();render();break}
     case 'sect':readInputs();S.sheet.openAct=!S.sheet.openAct;drawSheet();break;
     case 'rsopen':readInputs();S.sheet.view='rs';drawSheet();break;
     case 'rsback':S.sheet.view='main';S.sheet.rto=null;drawSheet();break;
@@ -705,6 +766,10 @@ function pickDate(t){const s=S.sheet,v=t.value||null;if(t.id==='r-date')s.rto=v;
   const chip=t.parentNode;chip.parentNode.querySelectorAll('.chip.on').forEach(c=>c.classList.remove('on'));
   if(v){chip.classList.add('on');chip.firstChild.textContent=shortDay(v)}
   if(document.activeElement!==t)drawSheet()}
+/* new day: redraw so habits reset to Status and Today rolls over */
+let dayShown=todayKey();
+function dayCheck(){const t=todayKey();if(t!==dayShown){dayShown=t;if(S.ready&&!isTyping())render()}}
+setInterval(dayCheck,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayCheck()});
 document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='f-time'&&S.sheet&&S.sheet.id)syncTime(t)});
 document.addEventListener('focusout',ev=>{const t=ev.target;if((t.id==='r-date'||t.id==='b-date')&&S.sheet)setTimeout(drawSheet,0)});
 document.addEventListener('focusout',ev=>{if(ev.target.matches('input[data-edit="item"]'))setTimeout(()=>{if(S.editItem){S.editItem=null;render()}},0)});
